@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Krishak Mitra · Cumin Wilt Monitor</title>
+<style>
+:root{--bg:#eef0ee;--card:#fff;--ink:#12302a;--mute:#5d6f69;--line:#d5dcd8;--green:#00594c;--lime:#a0c02c;--ok:#2e8b57;--warn:#d9a200;--bad:#c93a2d;--okbg:#e3f3ea;--warnbg:#fbf1cc;--badbg:#f9dcd8;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1815;--card:#16241f;--ink:#e6efeb;--mute:#93a8a0;--line:#2a3d36;--green:#5fd1b9;--okbg:#17372a;--warnbg:#3b3210;--badbg:#44201c;--ok:#5ccf92;--warn:#f0c43c;--bad:#ff7a6b}}
+:root[data-theme="dark"]{--bg:#0e1815;--card:#16241f;--ink:#e6efeb;--mute:#93a8a0;--line:#2a3d36;--green:#5fd1b9;--okbg:#17372a;--warnbg:#3b3210;--badbg:#44201c;--ok:#5ccf92;--warn:#f0c43c;--bad:#ff7a6b}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.4}
+main{max-width:960px;margin:0 auto;padding:16px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+h1{font-size:1.35rem;margin:0}h1 span{color:var(--lime)}
+.sub{color:var(--mute);font-size:.85rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.hero{display:grid;grid-template-columns:1fr;gap:12px;margin-bottom:12px}
+@media(min-width:700px){.hero{grid-template-columns:1.1fr 1fr}}
+.status{border-radius:14px;padding:18px;display:flex;gap:14px;align-items:center}
+.status.ok{background:var(--okbg)}.status.warn{background:var(--warnbg)}.status.bad{background:var(--badbg)}
+.dot{width:54px;height:54px;border-radius:50%;flex:none}
+.ok .dot{background:var(--ok)}.warn .dot{background:var(--warn)}.bad .dot{background:var(--bad)}
+.status b{font-size:1.3rem;display:block}
+.score{font-size:.9rem;color:var(--mute)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-bottom:12px}
+.row{display:flex;justify-content:space-between;align-items:baseline}
+.name{font-weight:600}.val{font-size:1.5rem;font-weight:700}
+.pill{font-size:.72rem;font-weight:700;padding:2px 8px;border-radius:99px}
+.pill.ok{background:var(--okbg);color:var(--ok)}.pill.bad{background:var(--badbg);color:var(--bad)}
+.rng{font-size:.8rem;color:var(--mute);margin:2px 0 6px}
+input[type=range]{display:none}
+.bar{position:relative;height:8px;border-radius:4px;background:var(--badbg);margin:8px 0}
+.bar i{position:absolute;top:0;bottom:0;background:var(--okbg);outline:1px solid var(--ok)}
+.bar u{position:absolute;top:-3px;width:4px;height:14px;background:var(--ink);border-radius:2px;text-decoration:none;transform:translateX(-2px)}
+.ctrl{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+button{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:7px 12px;border-radius:9px;cursor:pointer}
+button.p{background:var(--green);color:#fff;border-color:var(--green)}
+:root[data-theme="dark"] button.p{color:#0e1815}
+.set{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:6px 10px;align-items:center;font-size:.88rem;margin-top:8px}
+.set input{width:100%;padding:5px 7px;border:1px solid var(--line);border-radius:7px;background:var(--bg);color:var(--ink);font:inherit}
+.set .h{color:var(--mute);font-size:.75rem}
+.two{display:grid;grid-template-columns:1fr;gap:12px}
+@media(min-width:700px){.two{grid-template-columns:1fr 1fr}}
+ul{list-style:none;padding:0;margin:8px 0 0;max-height:220px;overflow:auto}
+li{padding:6px 0;border-bottom:1px solid var(--line);font-size:.85rem}
+li.warn b{color:var(--warn)}li.bad b{color:var(--bad)}li.ok b{color:var(--ok)}
+svg{width:100%;height:120px;display:block}
+h2{font-size:1rem;margin:0 0 4px}
+.note{font-size:.78rem;color:var(--mute);margin-top:10px}
+</style>
+</head>
+<body>
+<main>
+<header>
+ <div><h1>Krishak <span>Mitra</span> · Cumin wilt monitor</h1><div class="sub">Fusarium oxysporum f.sp. cumini · early-warning risk index</div></div>
+ <div class="ctrl"><span id="conn" class="pill bad">Connecting…</span><button id="notif" class="p">Enable phone alerts</button></div>
+</header>
+
+<section class="hero">
+ <div id="status" class="status ok"><div class="dot"></div><div><b id="sTitle">Healthy</b><span id="sMsg">Conditions are within normal range.</span><div class="score" id="sScore"></div></div></div>
+ <div class="card"><h2>Risk trend</h2><svg id="chart" viewBox="0 0 300 120" preserveAspectRatio="none"></svg><div class="sub">Last 40 readings · dashed lines mark yellow and red levels</div></div>
+</section>
+
+<section class="grid" id="cards"></section>
+
+<section class="two">
+ <div class="card"><h2>Alert log</h2><div class="sub">Push and SMS alerts fire at yellow or red</div><ul id="log"><li class="sub">No alerts yet.</li></ul></div>
+ <div class="card"><h2>Normal ranges</h2><div class="sub">Values outside the range count as risk factors</div>
+  <div class="set" id="settings"></div>
+  <div class="note">Soil and air temperature limits come from the project deck (soil outside 15–25 °C, air outside 20–30 °C). Moisture, humidity and pH limits are starting assumptions: edit them to your field’s agronomy advice.</div>
+ </div>
+</section>
+<p class="note" id="foot">Live mode: reading from your Firebase database. Last update: never.</p>
+</main>
+<script src="config.js"></script>
+<script>
+const S=[
+ {k:'soilT',n:'Soil temperature',u:'°C',min:15,max:25,lo:0,hi:45,w:30,step:.1,hint:'DS18B20'},
+ {k:'airT',n:'Air temperature',u:'°C',min:20,max:30,lo:0,hi:50,w:20,step:.1,hint:'DHT22'},
+ {k:'rh',n:'Relative humidity',u:'%',min:40,max:70,lo:0,hi:100,w:20,step:1,hint:'DHT22'},
+ {k:'moist',n:'Soil moisture',u:'%',min:30,max:60,lo:0,hi:100,w:20,step:1,hint:'Capacitive'},
+ {k:'ph',n:'Soil pH',u:'',min:6.5,max:8.5,lo:4,hi:10,w:10,step:.1,hint:'pH probe'}
+];
+const HEALTHY={soilT:20,airT:25,rh:55,moist:45,ph:7.5};
+let vals={...HEALTHY},hist=[],lastLevel='ok',timer=null,logN=0;
+try{const sv=JSON.parse(localStorage.getItem('km-ranges')||'null');if(sv)S.forEach(s=>{if(sv[s.k]){s.min=sv[s.k][0];s.max=sv[s.k][1]}})}catch(e){}
+const $=id=>document.getElementById(id);
+const out=s=>vals[s.k]<s.min||vals[s.k]>s.max;
+function build(){
+ $('cards').innerHTML=S.map(s=>`<div class="card"><div class="row"><span class="name">${s.n}</span><span class="pill" id="p_${s.k}"></span></div>
+ <div class="row"><span class="val" id="v_${s.k}"></span><span class="sub">${s.hint}</span></div>
+ <div class="bar" id="b_${s.k}"><i></i><u></u></div>
+ <div class="rng" id="r_${s.k}"></div>
+ <input type="range" id="i_${s.k}" min="${s.lo}" max="${s.hi}" step="${s.step}" value="${vals[s.k]}" aria-label="${s.n}"></div>`).join('');
+ S.forEach(s=>$('i_'+s.k).oninput=e=>{vals[s.k]=+e.target.value;update(true)});
+ $('settings').innerHTML='<span class="h">Sensor</span><span class="h">Min</span><span class="h">Max</span>'+S.map(s=>`<span>${s.n}</span><input type="number" step="${s.step}" id="mn_${s.k}" value="${s.min}"><input type="number" step="${s.step}" id="mx_${s.k}" value="${s.max}">`).join('');
+ S.forEach(s=>{['mn_','mx_'].forEach(p=>$(p+s.k).onchange=()=>{const a=parseFloat($('mn_'+s.k).value),b=parseFloat($('mx_'+s.k).value);if(isNaN(a)||isNaN(b)||a>=b)return;s.min=a;s.max=b;save();update(true)})});
+}
+function save(){try{const o={};S.forEach(s=>o[s.k]=[s.min,s.max]);localStorage.setItem('km-ranges',JSON.stringify(o))}catch(e){}}
+function risk(){const t=S.reduce((a,s)=>a+s.w,0);const r=S.reduce((a,s)=>a+(out(s)?s.w:0),0);return Math.round(r/t*100)}
+function level(sc){return sc>=40?'bad':sc>0?'warn':'ok'}
+function update(push){
+ S.forEach(s=>{const v=vals[s.k],o=out(s);
+  $('v_'+s.k).textContent=(s.step<1?v.toFixed(1):Math.round(v))+' '+s.u;
+  const p=$('p_'+s.k);p.textContent=o?'OUT OF RANGE':'NORMAL';p.className='pill '+(o?'bad':'ok');
+  $('r_'+s.k).textContent='Normal: '+s.min+' – '+s.max+' '+s.u;
+  const f=x=>((x-s.lo)/(s.hi-s.lo)*100).toFixed(1)+'%';
+  const b=$('b_'+s.k);b.firstChild.style.left=f(s.min);b.firstChild.style.width=((s.max-s.min)/(s.hi-s.lo)*100)+'%';b.lastChild.style.left=f(v);
+  const i=$('i_'+s.k);if(+i.value!==v)i.value=v});
+ const sc=risk(),lv=level(sc),bad=S.filter(out);
+ const el=$('status');el.className='status '+lv;
+ $('sTitle').textContent={ok:'Healthy',warn:'Watch: yellow risk',bad:'Danger: red risk'}[lv];
+ $('sMsg').textContent=bad.length?'Out of range: '+bad.map(s=>s.n.toLowerCase()).join(', ')+'.':'Conditions are within normal range.';
+ $('sScore').textContent='Risk score '+sc+' / 100';
+ if(push){hist.push(sc);if(hist.length>40)hist.shift();draw()}
+ if(lv!==lastLevel){if(lv!=='ok')alert_(lv,sc,bad);else addLog('ok','Back to normal. Risk score '+sc+'.');lastLevel=lv}
+}
+function addLog(lv,msg){const ul=$('log');if(!logN)ul.innerHTML='';logN++;const li=document.createElement('li');li.className=lv;li.innerHTML='<b>'+new Date().toLocaleTimeString()+'</b> · '+msg;ul.prepend(li)}
+var alert_=function(lv,sc,bad){addLog(lv,(lv==='bad'?'RED alert sent to phone. ':'Yellow alert sent. ')+'Score '+sc+'. '+bad.map(s=>s.n+' '+vals[s.k].toFixed(s.step<1?1:0)+s.u).join(', '))}
+function draw(){
+ const W=300,H=120,n=hist.length;if(!n){$('chart').innerHTML='';return}
+ const x=i=>n===1?W/2:i*(W-8)/(n-1)+4,y=v=>H-6-v*(H-12)/100;
+ const pts=hist.map((v,i)=>x(i)+','+y(v)).join(' ');
+ $('chart').innerHTML=`<line x1="0" x2="${W}" y1="${y(40)}" y2="${y(40)}" stroke="#c93a2d" stroke-dasharray="4 3" stroke-width="1" vector-effect="non-scaling-stroke"/><line x1="0" x2="${W}" y1="${y(1)}" y2="${y(1)}" stroke="#d9a200" stroke-dasharray="4 3" stroke-width="1" vector-effect="non-scaling-stroke"/><polyline points="${pts}" fill="none" stroke="#2e8b57" stroke-width="2.5" vector-effect="non-scaling-stroke"/>`;
+}
+function walk(){
+ S.forEach(s=>{const c=(s.min+s.max)/2,sp=(s.max-s.min);
+  let v=vals[s.k]+(Math.random()-.5)*sp*.25;
+  if(Math.random()<.08)v+=(Math.random()<.5?-1:1)*sp*.5;
+  v+=(c-v)*.08;vals[s.k]=Math.min(s.hi,Math.max(s.lo,+v.toFixed(1)))});
+ update(true);
+}
+const DB_URL=(window.CONFIG&&window.CONFIG.DB_URL)||"";
+const POLL_MS=5000, STALE_S=120;
+let stale=false;
+function setConn(ok,t){const c=$('conn');c.textContent=t;c.className='pill '+(ok?'ok':'bad')}
+function notify(t,b){try{if('Notification' in window&&Notification.permission==='granted')new Notification(t,{body:b})}catch(e){}}
+$('notif').onclick=async()=>{try{const r=await Notification.requestPermission();$('notif').textContent=r==='granted'?'Alerts on ✓':'Alerts blocked'}catch(e){}};
+const _alert=alert_;
+alert_=function(lv,sc,bad){_alert(lv,sc,bad);notify(lv==='bad'?'RED: cumin wilt risk':'Yellow: cumin wilt watch','Score '+sc+'. '+bad.map(s=>s.n).join(', '))};
+async function pull(){
+ try{
+  const r=await fetch(DB_URL,{cache:'no-store'});if(!r.ok)throw new Error(r.status);
+  const d=await r.json();if(!d)throw new Error('no data');
+  let ok=false;
+  S.forEach(s=>{const v=d[s.k];if(typeof v==='number'&&isFinite(v)){vals[s.k]=v;ok=true}});
+  if(!ok)throw new Error('bad data');
+  const age=d.ts?(Date.now()-d.ts)/1000:0;
+  if(age>STALE_S){if(!stale){stale=true;addLog('warn','Sensor offline: no data for '+Math.round(age/60)+' min');notify('Sensor offline','No reading for '+Math.round(age/60)+' min')}setConn(false,'Sensor offline')}
+  else{stale=false;setConn(true,'Live')}
+  $('foot').textContent='Live mode. Last reading: '+(d.ts?new Date(d.ts).toLocaleTimeString():'unknown time')+'.';
+  update(true);
+ }catch(e){setConn(false,'No connection')}
+}
+build();update(false);pull();setInterval(pull,POLL_MS);
+</script>
+</body>
+</html>
